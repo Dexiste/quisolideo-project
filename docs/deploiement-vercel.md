@@ -272,8 +272,9 @@ Notes sur cet environnement :
 - l’ancien paquet `A-DEPLOYER-VERCEL/` a été supprimé : il était obsolète et
   contenait une `APP_KEY` en clair. Ne pas le recréer ; déployer uniquement par
   CLI depuis `quisolideo-laravel` ;
-- la connexion GitHub a échoué (dépôt `Benloko/quisolideo-project` non accessible
-  au compte Vercel `dexiste`) : le déploiement se fait donc bien par CLI, sans
+- la connexion GitHub avait échoué (dépôt `Benloko/quisolideo-project` non
+  accessible au compte Vercel `dexiste`) ; un dépôt miroir existe désormais sous
+  `Dexiste/quisolideo-project`, mais le déploiement Vercel reste en CLI, sans
   synchronisation Git automatique ;
 - le mot de passe admin de la démo est dans `/tmp/opencode/demo-admin.txt`.
 

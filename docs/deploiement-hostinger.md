@@ -4,7 +4,7 @@ Le site est une application **Laravel 12**. Il ne peut pas être importé comme
 un site statique : il lui faut PHP 8.2+, une base MySQL, Composer et une racine
 web pointée sur le dossier `public`.
 
-Le dépôt Git : `https://github.com/Benloko/quisolideo-project` (branche `main`).
+Le dépôt Git : `https://github.com/Dexiste/quisolideo-project` (branche `main`).
 Le code de l'application se trouve dans le sous-dossier `quisolideo-laravel/`.
 
 ## 1. Identifier l'offre
@@ -62,7 +62,7 @@ ln -s ~/domaines/<domaine>/app/quitolideo-laravel/public public_html
 
 hPanel → **Avancé → Git** → créer un dépôt :
 
-- URL : `https://github.com/Benloko/quisolideo-project.git`
+- URL : `https://github.com/Dexiste/quisolideo-project.git`
 - branche : `main`
 - dossier d'installation : `domaines/<domaine>/app`
 - le dépôt est public : aucune clé SSH n'est nécessaire pour le cloner.
@@ -73,7 +73,7 @@ En SSH :
 
 ```bash
 cd ~/domaines/<domaine>
-git clone https://github.com/Benloko/quisolideo-project.git app
+git clone https://github.com/Dexiste/quisolideo-project.git app
 ```
 
 Ou, sans SSH : télécharger l'archive depuis GitHub
