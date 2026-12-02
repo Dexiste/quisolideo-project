@@ -17,4 +17,21 @@ class ContactMessage extends Model
     {
         return $this->hasMany(ContactMessageReply::class)->orderBy('created_at');
     }
+
+    public function getBodyTextAttribute(): string
+    {
+        $text = (string) $this->message;
+        $clean = preg_replace('/^\s*Objet\s*:\s*.+\R+/u', '', $text);
+
+        return trim($clean ?? $text);
+    }
+
+    public function getSubjectLineAttribute(): ?string
+    {
+        if (preg_match('/^\s*Objet\s*:\s*(.+)$/mu', (string) $this->message, $matches)) {
+            return trim($matches[1]);
+        }
+
+        return null;
+    }
 }

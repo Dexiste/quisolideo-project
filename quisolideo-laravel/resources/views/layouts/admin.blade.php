@@ -236,7 +236,7 @@
             color:var(--a-green-dark);transition:box-shadow .2s ease,transform .2s ease;
         }
         .a-user-btn:hover{box-shadow:var(--a-shadow-soft);transform:translateY(-1px)}
-        .a-user-btn .a-user-name{font-size:.74rem;font-weight:750;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .a-user-btn .a-user-name{font-size:.74rem;font-weight:750;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .a-user-drop{
             position:absolute;right:0;top:calc(100% + .5rem);min-width:210px;z-index:50;
             padding:.45rem;border-radius:16px;border:1px solid var(--a-line);

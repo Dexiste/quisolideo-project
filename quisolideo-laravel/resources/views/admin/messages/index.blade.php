@@ -59,7 +59,7 @@
         @foreach($messages as $index => $message)
             @php
                 $initials = \Illuminate\Support\Str::of($message->name)->explode(' ')->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
-                $snippet = \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', trim($message->message)), 150);
+                $snippet = \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', trim($message->body_text)), 150);
             @endphp
             <article class="a-item a-reveal" style="--d:{{ $index + 2 }}">
                 <span class="a-list-avatar" style="width:46px;height:46px;border-radius:14px">{{ $initials ?: '?' }}</span>
@@ -79,6 +79,9 @@
                         @endif
                     </h2>
                     <p class="a-item-text">{{ $message->email }}</p>
+                    @if($message->subject_line)
+                        <p class="a-item-text" style="font-weight:700;color:var(--a-green-deep)">Objet : {{ $message->subject_line }}</p>
+                    @endif
                     <p class="a-item-text">{{ $snippet }}</p>
                     <p class="a-item-text" style="font-size:.67rem;color:rgba(99,117,106,.8);margin-top:.25rem">
                         <x-admin.icon name="clock" :size="12" style="vertical-align:-2px;margin-right:.2rem" />

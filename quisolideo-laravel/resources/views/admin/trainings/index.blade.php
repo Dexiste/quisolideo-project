@@ -49,10 +49,10 @@
             <div class="a-item-main">
                 <h2 class="a-item-title">
                     {{ $training->title }}
-                    @if($training->seats)
+                    @if((int) $training->seats > 0)
                         <span class="a-badge a-badge--green">{{ $training->seats }} place{{ $training->seats > 1 ? 's' : '' }}</span>
                     @endif
-                    @if($training->price)
+                    @if((float) $training->price > 0)
                         <span class="a-badge a-badge--gold">{{ number_format((float) $training->price, 0, ',', ' ') }} FCFA</span>
                     @endif
                 </h2>

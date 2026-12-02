@@ -6,10 +6,7 @@
 @section('content')
 @php
     $initials = \Illuminate\Support\Str::of($message->name)->explode(' ')->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
-    $subjectLine = null;
-    if (preg_match('/^Objet\s*:\s*(.+)$/mu', $message->message, $matches)) {
-        $subjectLine = trim($matches[1]);
-    }
+    $subjectLine = $message->subject_line;
     $defaultSubject = 'Re: ' . ($subjectLine ?: 'Votre message — Éditions Qui Soli Deo');
 @endphp
 
@@ -73,7 +70,7 @@
                         @if($subjectLine)
                             <p class="a-bubble-subject">Objet : {{ $subjectLine }}</p>
                         @endif
-                        <div class="a-bubble-body">{{ $message->message }}</div>
+                        <div class="a-bubble-body">{{ $message->body_text }}</div>
                     </div>
                 </article>
 

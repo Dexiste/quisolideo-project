@@ -185,7 +185,7 @@
                                 @endif
                                 {{ $message->name }}
                             </strong>
-                            <span>{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', $message->message), 58) }}</span>
+                            <span>{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', $message->body_text), 58) }}</span>
                         </span>
                         <span class="a-list-meta">
                             {{ $message->created_at?->locale('fr')->diffForHumans(short: true) }}
