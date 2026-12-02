@@ -1,45 +1,65 @@
-@extends('layouts.app')
+@extends('layouts.admin')
+
+@section('title', 'Nouveau partenaire')
+@section('page-title', 'Nouveau partenaire')
 
 @section('content')
-<div class="container py-4 admin-shell">
-  <div class="admin-page-head mb-3">
+<div class="a-page-head a-reveal" style="--d:0">
     <div>
-      <p class="admin-eyebrow mb-2">Entreprenariat</p>
-      <h1 class="admin-title mb-1">Nouveau partenaire</h1>
-      <p class="admin-sub mb-0">Ajoutez un partenaire avec logo et lien.</p>
+        <p class="a-eyebrow">Réseau</p>
+        <h1 class="a-title">Nouveau partenaire</h1>
+        <p class="a-sub">Ajoutez un partenaire avec son logo et son lien.</p>
     </div>
-    <a href="{{ route('admin.partners.index') }}" class="btn btn-outline-secondary btn-sm admin-pill-btn">Retour</a>
-  </div>
-
-  <section class="admin-card p-3 p-md-4">
-    <form method="POST" action="{{ route('admin.partners.store') }}" enctype="multipart/form-data" class="d-grid gap-3">
-      @csrf
-      <div>
-        <label class="form-label">Nom</label>
-        <input name="name" class="form-control" value="{{ old('name') }}" required>
-        @error('name')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
-      </div>
-      <div>
-        <label class="form-label">Site web</label>
-        <input name="website" class="form-control" value="{{ old('website') }}" placeholder="https://...">
-        @error('website')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
-      </div>
-      <div>
-        <label class="form-label">Description</label>
-        <textarea name="description" class="form-control" rows="4">{{ old('description') }}</textarea>
-        @error('description')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
-      </div>
-      <div>
-        <label class="form-label">Logo</label>
-        <input type="file" name="logo" class="form-control" accept="image/*">
-        @error('logo')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
-      </div>
-
-      <div class="admin-actions-inline">
-        <button class="btn btn-success btn-sm admin-pill-btn">Creer</button>
-        <a class="btn btn-outline-secondary btn-sm admin-pill-btn" href="{{ route('admin.partners.index') }}">Annuler</a>
-      </div>
-    </form>
-  </section>
+    <div class="a-head-actions">
+        <a href="{{ route('admin.partners.index') }}" class="a-btn a-btn--ghost">
+            <x-admin.icon name="arrow-left" :size="15" />
+            Retour
+        </a>
+    </div>
 </div>
+
+<form method="POST" action="{{ route('admin.partners.store') }}" enctype="multipart/form-data" data-loading>
+    @csrf
+
+    <section class="a-card a-card--pad a-reveal" style="--d:1">
+        <p class="a-section-label">Informations</p>
+
+        <div class="a-form-grid">
+            <div class="a-field">
+                <label class="a-label" for="name">Nom</label>
+                <input id="name" name="name" class="a-input" value="{{ old('name') }}" required>
+                @error('name')<span class="a-error">{{ $message }}</span>@enderror
+            </div>
+            <div class="a-field">
+                <label class="a-label" for="website">Site web</label>
+                <input id="website" name="website" class="a-input" value="{{ old('website') }}" placeholder="https://…">
+                @error('website')<span class="a-error">{{ $message }}</span>@enderror
+            </div>
+        </div>
+
+        <div class="a-field" style="margin-top:.85rem">
+            <label class="a-label" for="description">Description</label>
+            <textarea id="description" name="description" class="a-textarea" rows="4">{{ old('description') }}</textarea>
+            @error('description')<span class="a-error">{{ $message }}</span>@enderror
+        </div>
+
+        <div class="a-field" style="margin-top:.85rem">
+            <label class="a-label" for="logo">Logo</label>
+            <div class="a-file">
+                <x-admin.icon name="image" :size="18" />
+                <input id="logo" type="file" name="logo" accept="image/*">
+            </div>
+            <span class="a-hint">JPG, PNG ou WebP — 4 Mo maximum.</span>
+            @error('logo')<span class="a-error">{{ $message }}</span>@enderror
+        </div>
+
+        <div class="a-form-actions" style="margin-top:1rem">
+            <button type="submit" class="a-btn a-btn--primary">
+                <x-admin.icon name="check" :size="16" />
+                Créer le partenaire
+            </button>
+            <a href="{{ route('admin.partners.index') }}" class="a-btn a-btn--ghost">Annuler</a>
+        </div>
+    </section>
+</form>
 @endsection

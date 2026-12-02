@@ -1,96 +1,99 @@
-@extends('layouts.app')
+@extends('layouts.admin')
+
+@section('title', 'Formations')
+@section('page-title', 'Formations')
 
 @section('content')
-<div class="container py-4 admin-shell">
-  <div class="admin-page-head mb-3">
+<div class="a-page-head a-reveal" style="--d:0">
     <div>
-      <p class="admin-eyebrow mb-2">Entreprenariat</p>
-      <h1 class="admin-title mb-1">Formations</h1>
-      <p class="admin-sub mb-0">Creer et maintenir le catalogue de formations.</p>
+        <p class="a-eyebrow">Catalogue</p>
+        <h1 class="a-title">Formations</h1>
+        <p class="a-sub">Créez et maintenez les parcours visibles sur le site public.</p>
     </div>
-
-    <a href="{{ route('admin.trainings.create') }}" class="btn btn-success admin-add-btn" title="Ajouter une formation" aria-label="Ajouter une formation">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 5v14"></path>
-        <path d="M5 12h14"></path>
-      </svg>
-    </a>
-  </div>
-
-  <form method="GET" class="admin-search-box mb-3" role="search" aria-label="Rechercher une formation">
-    <div class="admin-search-field">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"></circle>
-        <path d="m21 21-4.3-4.3"></path>
-      </svg>
-      <input type="search" name="q" class="form-control" value="{{ request('q') }}" placeholder="Rechercher une formation...">
+    <div class="a-head-actions">
+        <a href="{{ route('admin.trainings.create') }}" class="a-btn a-btn--primary">
+            <x-admin.icon name="plus" :size="16" />
+            Nouvelle formation
+        </a>
     </div>
+</div>
 
-    <button class="btn btn-success admin-icon-btn" title="Lancer la recherche" aria-label="Lancer la recherche">
-      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M22 2 11 13"></path>
-        <path d="M22 2 15 22 11 13 2 9z"></path>
-      </svg>
-    </button>
+<form method="GET" class="a-filter a-reveal" style="--d:1" role="search">
+    <div class="a-search">
+        <x-admin.icon name="search" :size="16" />
+        <input type="search" name="q" class="a-input" value="{{ request('q') }}" placeholder="Rechercher une formation…">
+    </div>
+    <div class="a-filter-actions">
+        <button type="submit" class="a-btn a-btn--primary a-btn--sm">
+            <x-admin.icon name="search" :size="14" />
+            Rechercher
+        </button>
+        @if(request('q'))
+            <a href="{{ route('admin.trainings.index') }}" class="a-btn a-btn--ghost a-btn--sm">
+                <x-admin.icon name="close" :size="14" />
+                Effacer
+            </a>
+        @endif
+    </div>
+</form>
 
-    @if(request()->has('q') && request('q') !== '')
-      <a href="{{ route('admin.trainings.index') }}" class="btn btn-outline-secondary admin-icon-btn" title="Effacer la recherche" aria-label="Effacer la recherche">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18"></path>
-          <path d="m6 6 12 12"></path>
-        </svg>
-      </a>
-    @endif
-  </form>
+<div class="a-cards a-mt">
+    @forelse($trainings as $index => $training)
+        <article class="a-item a-reveal" style="--d:{{ $index + 2 }}">
+            @if($training->image)
+                <span class="a-cover" style="background-image:url('{{ $training->image }}')" role="img" aria-label="Visuel de {{ $training->title }}"></span>
+            @else
+                <span class="a-cover a-cover--empty"><x-admin.icon name="image" :size="22" /></span>
+            @endif
 
-  @if(session('success'))
-    <div class="alert alert-success">{{ session('success') }}</div>
-  @endif
+            <div class="a-item-main">
+                <h2 class="a-item-title">
+                    {{ $training->title }}
+                    @if($training->seats)
+                        <span class="a-badge a-badge--green">{{ $training->seats }} place{{ $training->seats > 1 ? 's' : '' }}</span>
+                    @endif
+                    @if($training->price)
+                        <span class="a-badge a-badge--gold">{{ number_format((float) $training->price, 0, ',', ' ') }} FCFA</span>
+                    @endif
+                </h2>
+                <p class="a-item-text">{{ \Illuminate\Support\Str::limit(strip_tags((string) $training->short_description), 140) ?: 'Description à venir.' }}</p>
+                <p class="a-item-text" style="font-size:.67rem;color:rgba(99,117,106,.8);margin-top:.25rem">
+                    <x-admin.icon name="clock" :size="12" style="vertical-align:-2px;margin-right:.2rem" />
+                    Mise en ligne le {{ $training->created_at?->locale('fr')->isoFormat('D MMM YYYY') }}
+                </p>
+            </div>
 
-  <div class="admin-list admin-list--trainings">
-    @forelse($trainings as $t)
-      <article class="admin-list-item admin-list-item--training">
-        <div class="admin-training-cover" @if(!empty($t->image)) style="background-image:url('{{ $t->image }}')" @endif>
-        </div>
-
-        <div class="admin-training-main">
-          <h2>{{ $t->title }}</h2>
-          <p>{{ \Illuminate\Support\Str::limit(strip_tags((string) $t->short_description), 110) ?: 'Description a venir.' }}</p>
-        </div>
-
-        <div class="admin-actions-inline admin-actions-inline--training" aria-label="Actions formation">
-          <a href="{{ route('trainings.show', $t->slug) }}" class="admin-icon-btn" title="Voir" aria-label="Voir la formation">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path>
-              <circle cx="12" cy="12" r="3"></circle>
-            </svg>
-          </a>
-
-          <a href="{{ route('admin.trainings.edit', $t->id) }}" class="admin-icon-btn admin-icon-btn--edit" title="Modifier" aria-label="Modifier la formation">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 20h9"></path>
-              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-            </svg>
-          </a>
-
-          <form action="{{ route('admin.trainings.destroy', $t->id) }}" method="POST" class="m-0" onsubmit="return confirm('Supprimer ?')">
-            @csrf
-            @method('DELETE')
-            <button class="admin-icon-btn admin-icon-btn--delete" title="Supprimer" aria-label="Supprimer la formation">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 6h18"></path>
-                <path d="M8 6V4h8v2"></path>
-                <path d="M19 6l-1 14H6L5 6"></path>
-                <path d="M10 11v6"></path>
-                <path d="M14 11v6"></path>
-              </svg>
-            </button>
-          </form>
-        </div>
-      </article>
+            <div class="a-item-actions">
+                <a href="{{ route('trainings.show', $training->slug) }}" target="_blank" rel="noopener noreferrer" class="a-btn a-btn--ghost a-btn--icon" title="Voir sur le site" aria-label="Voir la formation sur le site">
+                    <x-admin.icon name="eye" :size="15" />
+                </a>
+                <a href="{{ route('admin.trainings.edit', $training->id) }}" class="a-btn a-btn--soft a-btn--sm">
+                    <x-admin.icon name="pen" :size="14" />
+                    Modifier
+                </a>
+                <form action="{{ route('admin.trainings.destroy', $training->id) }}" method="POST" data-confirm="Supprimer cette formation ?">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="a-btn a-btn--danger a-btn--icon" title="Supprimer" aria-label="Supprimer la formation">
+                        <x-admin.icon name="trash" :size="15" />
+                    </button>
+                </form>
+            </div>
+        </article>
     @empty
-      <div class="admin-empty">Aucune formation disponible.</div>
+        <div class="a-empty a-reveal" style="--d:2">
+            <span class="a-empty-icon"><x-admin.icon name="book" :size="24" /></span>
+            <strong>Aucune formation {{ request('q') ? 'ne correspond à cette recherche' : 'pour le moment' }}</strong>
+            <p>{{ request('q') ? 'Essayez un autre mot-clé ou affichez tout le catalogue.' : 'Commencez par créer votre première formation pour alimenter le site.' }}</p>
+            @if(request('q'))
+                <a href="{{ route('admin.trainings.index') }}" class="a-btn a-btn--ghost a-btn--sm">Voir tout le catalogue</a>
+            @else
+                <a href="{{ route('admin.trainings.create') }}" class="a-btn a-btn--primary a-btn--sm">
+                    <x-admin.icon name="plus" :size="14" />
+                    Créer une formation
+                </a>
+            @endif
+        </div>
     @endforelse
-  </div>
 </div>
 @endsection

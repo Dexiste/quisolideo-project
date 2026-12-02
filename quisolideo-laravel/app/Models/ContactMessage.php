@@ -12,4 +12,9 @@ class ContactMessage extends Model
         'message',
         'read_flag',
     ];
+
+    public function replies()
+    {
+        return $this->hasMany(ContactMessageReply::class)->orderBy('created_at');
+    }
 }

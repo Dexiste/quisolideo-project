@@ -1,50 +1,98 @@
-@extends('layouts.app')
+@extends('layouts.admin')
+
+@section('title', 'Partenaires')
+@section('page-title', 'Partenaires')
 
 @section('content')
-<div class="container py-4 admin-shell">
-  <div class="admin-page-head mb-3">
+<div class="a-page-head a-reveal" style="--d:0">
     <div>
-      <p class="admin-eyebrow mb-2">Entreprenariat</p>
-      <h1 class="admin-title mb-1">Partenaires</h1>
-      <p class="admin-sub mb-0">Mettre a jour le reseau de partenaires et leurs liens.</p>
+        <p class="a-eyebrow">Réseau</p>
+        <h1 class="a-title">Partenaires</h1>
+        <p class="a-sub">Mettez à jour le réseau de partenaires et leurs liens.</p>
     </div>
-    <a href="{{ route('admin.partners.create') }}" class="btn btn-success btn-sm admin-pill-btn">Nouveau partenaire</a>
-  </div>
+    <div class="a-head-actions">
+        <a href="{{ route('admin.partners.create') }}" class="a-btn a-btn--primary">
+            <x-admin.icon name="plus" :size="16" />
+            Nouveau partenaire
+        </a>
+    </div>
+</div>
 
-  <form method="GET" class="admin-filter mb-3">
-    <input type="search" name="q" class="form-control" value="{{ request('q') }}" placeholder="Rechercher un partenaire...">
-    <button class="btn btn-success btn-sm admin-pill-btn">Filtrer</button>
-    @if(request()->has('q'))
-      <a href="{{ route('admin.partners.index') }}" class="btn btn-outline-secondary btn-sm admin-pill-btn">Reset</a>
-    @endif
-  </form>
+<form method="GET" class="a-filter a-reveal" style="--d:1" role="search">
+    <div class="a-search">
+        <x-admin.icon name="search" :size="16" />
+        <input type="search" name="q" class="a-input" value="{{ request('q') }}" placeholder="Rechercher un partenaire…">
+    </div>
+    <div class="a-filter-actions">
+        <button type="submit" class="a-btn a-btn--primary a-btn--sm">
+            <x-admin.icon name="search" :size="14" />
+            Rechercher
+        </button>
+        @if(request('q'))
+            <a href="{{ route('admin.partners.index') }}" class="a-btn a-btn--ghost a-btn--sm">
+                <x-admin.icon name="close" :size="14" />
+                Effacer
+            </a>
+        @endif
+    </div>
+</form>
 
-  @if(session('success'))
-    <div class="alert alert-success">{{ session('success') }}</div>
-  @endif
+<div class="a-cards a-mt">
+    @forelse($partners as $index => $partner)
+        <article class="a-item a-reveal" style="--d:{{ $index + 2 }}">
+            @if($partner->logo)
+                <span class="a-cover" style="background-image:url('{{ $partner->logo }}');background-size:contain;background-repeat:no-repeat;background-color:#fff" role="img" aria-label="Logo de {{ $partner->name }}"></span>
+            @else
+                <span class="a-cover a-cover--empty"><x-admin.icon name="users" :size="22" /></span>
+            @endif
 
-  <div class="admin-list">
-    @forelse($partners as $p)
-      <article class="admin-list-item">
-        <div>
-          <h2>{{ $p->name }}</h2>
-          <p>{{ $p->website ?: 'Aucun site renseigne' }}</p>
-        </div>
-        <div class="admin-actions-inline">
-          @if($p->website)
-            <a href="{{ $p->website }}" class="btn btn-outline-secondary btn-sm admin-pill-btn" target="_blank" rel="noopener noreferrer">Site</a>
-          @endif
-          <a href="{{ route('admin.partners.edit', $p->id) }}" class="btn btn-success btn-sm admin-pill-btn">Modifier</a>
-          <form action="{{ route('admin.partners.destroy', $p->id) }}" method="POST" class="m-0" onsubmit="return confirm('Supprimer ?')">
-            @csrf
-            @method('DELETE')
-            <button class="btn btn-outline-danger btn-sm admin-pill-btn">Supprimer</button>
-          </form>
-        </div>
-      </article>
+            <div class="a-item-main">
+                <h2 class="a-item-title">{{ $partner->name }}</h2>
+                <p class="a-item-text">
+                    @if($partner->website)
+                        <a href="{{ $partner->website }}" target="_blank" rel="noopener noreferrer" style="color:var(--a-green);font-weight:650">{{ $partner->website }}</a>
+                    @else
+                        Aucun site renseigné
+                    @endif
+                </p>
+                @if($partner->description)
+                    <p class="a-item-text">{{ \Illuminate\Support\Str::limit($partner->description, 120) }}</p>
+                @endif
+            </div>
+
+            <div class="a-item-actions">
+                @if($partner->website)
+                    <a href="{{ $partner->website }}" target="_blank" rel="noopener noreferrer" class="a-btn a-btn--ghost a-btn--icon" title="Ouvrir le site" aria-label="Ouvrir le site du partenaire">
+                        <x-admin.icon name="external" :size="15" />
+                    </a>
+                @endif
+                <a href="{{ route('admin.partners.edit', $partner->id) }}" class="a-btn a-btn--soft a-btn--sm">
+                    <x-admin.icon name="pen" :size="14" />
+                    Modifier
+                </a>
+                <form action="{{ route('admin.partners.destroy', $partner->id) }}" method="POST" data-confirm="Supprimer ce partenaire ?">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="a-btn a-btn--danger a-btn--icon" title="Supprimer" aria-label="Supprimer le partenaire">
+                        <x-admin.icon name="trash" :size="15" />
+                    </button>
+                </form>
+            </div>
+        </article>
     @empty
-      <div class="admin-empty">Aucun partenaire pour le moment.</div>
+        <div class="a-empty a-reveal" style="--d:2">
+            <span class="a-empty-icon"><x-admin.icon name="users" :size="24" /></span>
+            <strong>Aucun partenaire {{ request('q') ? 'ne correspond à cette recherche' : 'pour le moment' }}</strong>
+            <p>{{ request('q') ? 'Essayez un autre mot-clé.' : 'Ajoutez les organisations qui accompagnent vos formations et vos actions.' }}</p>
+            @if(request('q'))
+                <a href="{{ route('admin.partners.index') }}" class="a-btn a-btn--ghost a-btn--sm">Voir tous les partenaires</a>
+            @else
+                <a href="{{ route('admin.partners.create') }}" class="a-btn a-btn--primary a-btn--sm">
+                    <x-admin.icon name="plus" :size="14" />
+                    Ajouter un partenaire
+                </a>
+            @endif
+        </div>
     @endforelse
-  </div>
 </div>
 @endsection

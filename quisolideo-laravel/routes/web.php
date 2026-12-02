@@ -66,6 +66,7 @@ Route::prefix('admin/entreprenariat')->middleware(EnsureEntreprenariatAdmin::cla
 
     Route::get('messages', [AdminContactMessageController::class, 'index'])->name('admin.messages.index');
     Route::get('messages/{message}', [AdminContactMessageController::class, 'show'])->name('admin.messages.show');
+    Route::post('messages/{message}/reply', [AdminContactMessageController::class, 'reply'])->name('admin.messages.reply');
     Route::patch('messages/{message}/toggle-read', [AdminContactMessageController::class, 'toggleRead'])->name('admin.messages.toggleRead');
     Route::delete('messages/{message}', [AdminContactMessageController::class, 'destroy'])->name('admin.messages.destroy');
 });
