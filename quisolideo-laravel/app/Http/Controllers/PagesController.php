@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\ContactMessage;
 use App\Models\Partner;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class PagesController extends Controller
 {
@@ -53,6 +55,22 @@ class PagesController extends Controller
                 : $data['message'],
             'read_flag' => false,
         ]);
+
+        try {
+            $body = "Nouveau message depuis le site\n\n"
+                . "Nom : {$data['name']}\n"
+                . "Email : {$data['email']}\n"
+                . ($subject !== '' ? "Objet : {$subject}\n" : '')
+                . "\n{$data['message']}\n";
+
+            Mail::raw($body, function ($message) use ($data, $subject) {
+                $message->to('contact@quisolideo.com')
+                    ->replyTo($data['email'], $data['name'])
+                    ->subject('Site — ' . ($subject !== '' ? $subject : 'Nouveau message'));
+            });
+        } catch (\Throwable $e) {
+            Log::error('Notification email du formulaire de contact impossible : ' . $e->getMessage());
+        }
 
         return redirect()
             ->route('contact')
