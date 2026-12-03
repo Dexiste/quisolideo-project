@@ -64,10 +64,60 @@ class AgentDiscovery
 
     private function wantsMarkdown(Request $request): bool
     {
-        return str_contains(
-            strtolower((string) $request->header('Accept', '')),
-            'text/markdown'
-        );
+        $accept = strtolower((string) $request->header('Accept', ''));
+
+        if ($accept === '') {
+            return false;
+        }
+
+        $markdown = $this->qualityFor($accept, 'text/markdown');
+        $html = $this->qualityFor($accept, 'text/html');
+
+        // Un navigateur qui accepte les deux formats doit recevoir du HTML.
+        // Markdown n'est servi que s'il est explicitement préféré.
+        return $markdown > 0 && $markdown > $html;
+    }
+
+    private function qualityFor(string $accept, string $type): float
+    {
+        $quality = 0.0;
+        $specificity = -1;
+
+        foreach (explode(',', $accept) as $part) {
+            $segments = array_map('trim', explode(';', $part));
+            $range = $segments[0] ?? '';
+
+            if ($range === '') {
+                continue;
+            }
+
+            $q = 1.0;
+
+            foreach (array_slice($segments, 1) as $parameter) {
+                if (str_starts_with($parameter, 'q=')) {
+                    $q = max(0.0, min(1.0, (float) substr($parameter, 2)));
+                }
+            }
+
+            if ($range === $type) {
+                $current = 3;
+            } elseif ($range === '*/*') {
+                $current = 1;
+            } elseif (str_ends_with($range, '/*') && str_starts_with($type, substr($range, 0, -1))) {
+                $current = 2;
+            } else {
+                continue;
+            }
+
+            if ($current > $specificity) {
+                $specificity = $current;
+                $quality = $q;
+            } elseif ($current === $specificity) {
+                $quality = max($quality, $q);
+            }
+        }
+
+        return $specificity >= 0 ? $quality : 0.0;
     }
 
     private function markdownFor(string $route, Request $request): ?string

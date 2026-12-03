@@ -24,6 +24,92 @@
           default => null,
       };
     @endphp
+    @if(!$isAdminSpace)
+      {{-- WebMCP : les outils sont enregistrés dès l'analyse de l'en-tête pour
+           rester disponibles même si des ressources lourdes retardent le rendu. --}}
+      <script>
+        (function () {
+          var tools = [
+            {
+              name: 'open_formations',
+              description: "Ouvre le catalogue des formations et programmes des Éditions Qui Soli Deo.",
+              inputSchema: {
+                type: 'object',
+                properties: {},
+                additionalProperties: false
+              },
+              execute: async function () {
+                window.location.assign(new URL('/formations', window.location.origin).toString());
+                return { content: [{ type: 'text', text: 'Catalogue des formations ouvert.' }] };
+              }
+            },
+            {
+              name: 'open_contact_form',
+              description: "Ouvre le formulaire de contact des Éditions Qui Soli Deo.",
+              inputSchema: {
+                type: 'object',
+                properties: {},
+                additionalProperties: false
+              },
+              execute: async function () {
+                window.location.assign(new URL('/contact#formulaire', window.location.origin).toString());
+                return { content: [{ type: 'text', text: 'Formulaire de contact ouvert.' }] };
+              }
+            }
+          ];
+
+          function exposeTools() {
+            var contexts = [];
+
+            // API actuelle : document.modelContext.registerTool().
+            if (document.modelContext && typeof document.modelContext.registerTool === 'function') {
+              contexts.push(document.modelContext);
+            }
+
+            // Anciennes versions de Chrome : API exposée sur navigator.
+            if (navigator.modelContext && typeof navigator.modelContext.registerTool === 'function'
+                && contexts.indexOf(navigator.modelContext) === -1) {
+              contexts.push(navigator.modelContext);
+            }
+
+            if (contexts.length) {
+              contexts.forEach(function (context) {
+                var options = window.AbortController ? { signal: new AbortController().signal } : {};
+
+                tools.forEach(function (tool) {
+                  try {
+                    var pending = context.registerTool(tool, options);
+
+                    if (pending && typeof pending.catch === 'function') {
+                      pending.catch(function () {});
+                    }
+                  } catch (error) {
+                    // Un outil déjà enregistré ne doit pas bloquer les autres.
+                  }
+                });
+              });
+
+              return;
+            }
+
+            // API historique : provideContext({ tools }) sur navigator.modelContext.
+            if (navigator.modelContext && typeof navigator.modelContext.provideContext === 'function') {
+              try {
+                navigator.modelContext.provideContext({ tools: tools });
+              } catch (error) {
+                // WebMCP indisponible : le site reste pleinement utilisable.
+              }
+            }
+          }
+
+          exposeTools();
+
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', exposeTools, { once: true });
+          }
+        })();
+      </script>
+    @endif
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDescription }}">
     @if(request()->is('admin/*'))
@@ -53,7 +139,7 @@
     <meta name="theme-color" content="#0b4423">
     <link rel="preload" href="{{ asset('assets/fonts/source-serif-4-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ asset('assets/fonts/inter-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ asset('assets/vendor/bootstrap-5.3.0.min.css') }}" rel="stylesheet">
     <style>
       @font-face{
         font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;
@@ -2940,86 +3026,6 @@
     @if(request()->routeIs('home'))
       <link rel="preload" as="image" href="{{ asset('assets/accueil.webp') }}" type="image/webp" fetchpriority="high">
     @endif
-    @if(!$isAdminSpace)
-      <script>
-        (function () {
-          var tools = [
-            {
-              name: 'open_formations',
-              description: "Ouvre le catalogue des formations et programmes des Éditions Qui Soli Deo.",
-              inputSchema: {
-                type: 'object',
-                properties: {},
-                additionalProperties: false
-              },
-              execute: async function () {
-                window.location.assign(new URL('/formations', window.location.origin).toString());
-                return { content: [{ type: 'text', text: 'Catalogue des formations ouvert.' }] };
-              }
-            },
-            {
-              name: 'open_contact_form',
-              description: "Ouvre le formulaire de contact des Éditions Qui Soli Deo.",
-              inputSchema: {
-                type: 'object',
-                properties: {},
-                additionalProperties: false
-              },
-              execute: async function () {
-                window.location.assign(new URL('/contact#formulaire', window.location.origin).toString());
-                return { content: [{ type: 'text', text: 'Formulaire de contact ouvert.' }] };
-              }
-            }
-          ];
-
-          function exposeTools() {
-            var context = null;
-
-            // API actuelle : document.modelContext.registerTool().
-            if (document.modelContext && typeof document.modelContext.registerTool === 'function') {
-              context = document.modelContext;
-            // Anciennes versions de Chrome : API exposée sur navigator.
-            } else if (navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
-              context = navigator.modelContext;
-            }
-
-            if (context) {
-              var controller = window.AbortController ? new AbortController() : null;
-              var options = controller ? { signal: controller.signal } : {};
-
-              tools.forEach(function (tool) {
-                try {
-                  var pending = context.registerTool(tool, options);
-
-                  if (pending && typeof pending.catch === 'function') {
-                    pending.catch(function () {});
-                  }
-                } catch (error) {
-                  // Un outil déjà enregistré ne doit pas bloquer les autres.
-                }
-              });
-
-              return;
-            }
-
-            // API historique : provideContext({ tools }) sur navigator.modelContext.
-            if (navigator.modelContext && typeof navigator.modelContext.provideContext === 'function') {
-              try {
-                navigator.modelContext.provideContext({ tools: tools });
-              } catch (error) {
-                // WebMCP indisponible : le site reste pleinement utilisable.
-              }
-            }
-          }
-
-          if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', exposeTools, { once: true });
-          } else {
-            exposeTools();
-          }
-        })();
-      </script>
-    @endif
   </head>
   <body>
     @php
@@ -3150,10 +3156,13 @@
               <div class="footer-col-title">Newsletter</div>
               <div class="footer-newsletter-box footer-newsletter">
                 <div class="footer-note">Recevez nos actualités, conseils pratiques et opportunités, 1 à 2 fois par mois.</div>
-                <form method="POST" action="{{ route('newsletter.store') }}" class="footer-newsletter-form">
+                <form method="POST" action="{{ route('newsletter.store') }}" class="footer-newsletter-form"
+                      toolname="subscribe_newsletter"
+                      tooldescription="Inscrire une adresse email à la newsletter des Éditions Qui Soli Deo.">
                   @csrf
                   <div class="footer-newsletter-row">
-                    <input type="email" name="newsletter_email" class="form-control" placeholder="Votre adresse email" value="{{ old('newsletter_email') }}" autocomplete="email" required>
+                    <input type="email" name="newsletter_email" class="form-control" placeholder="Votre adresse email" value="{{ old('newsletter_email') }}" autocomplete="email" required
+                           toolparamdescription="Adresse email qui recevra la newsletter.">
                     <button class="btn btn-success" type="submit">Je m'abonne</button>
                   </div>
                   <div class="footer-consent">Vous pouvez vous désabonner à tout moment.</div>
@@ -3189,7 +3198,7 @@
       </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('assets/vendor/bootstrap-5.3.0.bundle.min.js') }}"></script>
 
     <script>
       document.addEventListener('DOMContentLoaded', function(){

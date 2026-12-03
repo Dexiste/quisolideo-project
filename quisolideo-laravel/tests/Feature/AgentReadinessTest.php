@@ -98,6 +98,27 @@ class AgentReadinessTest extends TestCase
 
         $html->assertOk();
         $this->assertStringStartsWith('text/html', (string) $html->headers->get('Content-Type'));
+
+        // Un navigateur accepte HTML et Markdown : HTML doit gagner.
+        $browser = $this->withHeader(
+            'Accept',
+            'text/html,application/xhtml+xml,application/xml;q=0.9,text/markdown;q=0.8,*/*;q=0.7'
+        )->get('/');
+
+        $browser->assertOk();
+        $this->assertStringStartsWith('text/html', (string) $browser->headers->get('Content-Type'));
+        $browser->assertSee('<html', false);
+
+        $wildcard = $this->withHeader('Accept', '*/*')->get('/');
+
+        $wildcard->assertOk();
+        $this->assertStringStartsWith('text/html', (string) $wildcard->headers->get('Content-Type'));
+
+        // Markdown explicitement préféré à HTML.
+        $preferred = $this->withHeader('Accept', 'text/markdown, text/html;q=0.8')->get('/');
+
+        $preferred->assertOk();
+        $this->assertStringStartsWith('text/markdown', (string) $preferred->headers->get('Content-Type'));
     }
 
     public function test_html_responses_advertise_discovery_resources_via_link_headers(): void
@@ -168,6 +189,8 @@ class AgentReadinessTest extends TestCase
         $home->assertSee('navigator.modelContext.registerTool', false);
         $home->assertSee('provideContext', false);
         $home->assertSee('open_formations', false);
+        $home->assertSee('toolname="subscribe_newsletter"', false);
+        $home->assertSee('toolparamdescription="Adresse email qui recevra la newsletter."', false);
 
         $contact = $this->get('/contact');
         $contact->assertOk();
