@@ -1,2 +1,7 @@
 User-agent: *
-Disallow:
+Content-Signal: search=yes, ai-train=no
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+Sitemap: https://quisolideo.com/sitemap.xml

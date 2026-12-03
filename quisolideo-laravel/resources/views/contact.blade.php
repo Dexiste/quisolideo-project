@@ -123,6 +123,13 @@
               <span>Email</span>
               <strong><a href="mailto:contact@quisolideo.com">contact@quisolideo.com</a></strong>
             </div>
+            <div>
+              <span>Téléphone</span>
+              <strong>
+                <a href="tel:+2290197340020">+229 01 97 34 00 20</a><br>
+                <a href="tel:+2290144255472">+229 01 44 25 54 72</a>
+              </strong>
+            </div>
           </div>
 
           <div class="contact-quick-links">
@@ -148,7 +155,9 @@
             <p>Les champs marqués d'un <span class="req" aria-hidden="true">*</span> sont obligatoires.</p>
           </header>
 
-          <form method="POST" action="{{ route('contact.submit') }}" class="contact-form-grid">
+          <form method="POST" action="{{ route('contact.submit') }}" class="contact-form-grid"
+                toolname="send_contact_message"
+                tooldescription="Envoyer un message aux Éditions Qui Soli Deo : contact, formation, partenariat ou devis d'impression.">
             @csrf
 
             <div class="contact-field">
@@ -157,7 +166,9 @@
                 id="contact-name" name="name" type="text"
                 class="form-control @error('name') is-invalid @enderror"
                 value="{{ old('name') }}" autocomplete="name"
-                placeholder="Ex. Amina Dossou" required>
+                placeholder="Ex. Amina Dossou"
+                toolparamdescription="Nom complet de la personne qui écrit."
+                required>
               @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
 
@@ -167,13 +178,16 @@
                 id="contact-email" name="email" type="email"
                 class="form-control @error('email') is-invalid @enderror"
                 value="{{ old('email') }}" autocomplete="email"
-                placeholder="vous@exemple.com" required>
+                placeholder="vous@exemple.com"
+                toolparamdescription="Adresse email pour recevoir la réponse."
+                required>
               @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
 
             <div class="contact-field contact-field--full">
               <label for="contact-subject">Sujet <span class="contact-optional">(facultatif)</span></label>
-              <select id="contact-subject" name="subject" class="form-select @error('subject') is-invalid @enderror">
+              <select id="contact-subject" name="subject" class="form-select @error('subject') is-invalid @enderror"
+                      toolparamdescription="Sujet de la demande : formation, partenariat, édition, presse ou autre.">
                 <option value="">Choisissez un sujet</option>
                 @foreach([
                   'Formation & inscription',
@@ -194,6 +208,7 @@
                 id="contact-message" name="message" rows="7"
                 class="form-control @error('message') is-invalid @enderror"
                 placeholder="Décrivez votre besoin, votre projet ou votre question…"
+                toolparamdescription="Message détaillé décrivant la demande."
                 required>{{ old('message') }}</textarea>
               @error('message')<div class="invalid-feedback">{{ $message }}</div>@enderror
               <div class="contact-hint">Plus votre message est précis, plus notre réponse sera utile.</div>

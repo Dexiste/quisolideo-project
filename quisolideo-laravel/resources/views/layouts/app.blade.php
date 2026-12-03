@@ -8,7 +8,21 @@
       $defaultDescription = "Éditions Qui Soli Deo : formation professionnelle, insertion des jeunes en entreprise, édition et imprimerie au Bénin.";
       $pageTitle = trim(html_entity_decode($__env->yieldContent('title'), ENT_QUOTES, 'UTF-8')) ?: $defaultTitle;
       $pageDescription = trim(html_entity_decode($__env->yieldContent('meta_description'), ENT_QUOTES, 'UTF-8')) ?: $defaultDescription;
-      $pageUrl = url()->current();
+      $canonicalPath = request()->path() === '/' ? '/' : '/'.request()->path();
+      $pageUrl = \App\Support\SiteProfile::url($canonicalPath);
+      $isAdminSpace = request()->is('admin/*');
+      $structuredData = $isAdminSpace ? null : app(\App\Support\StructuredData::class)->forRequest(request(), $pageTitle, $pageDescription);
+      $markdownAlternate = $isAdminSpace ? null : match (request()->route()?->getName()) {
+          'home' => \App\Support\SiteProfile::url('/index.md'),
+          'about' => \App\Support\SiteProfile::url('/a-propos.md'),
+          'trainings.index' => \App\Support\SiteProfile::url('/formations.md'),
+          'trainings.show' => \App\Support\SiteProfile::url('/formations/'.rawurlencode((string) request()->route('slug')).'.md'),
+          'partners.index' => \App\Support\SiteProfile::url('/partners.md'),
+          'contact' => \App\Support\SiteProfile::url('/contact.md'),
+          'mentions' => \App\Support\SiteProfile::url('/mentions.md'),
+          'politique' => \App\Support\SiteProfile::url('/politique.md'),
+          default => null,
+      };
     @endphp
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDescription }}">
@@ -16,6 +30,15 @@
       <meta name="robots" content="noindex,nofollow">
     @endif
     <link rel="canonical" href="{{ $pageUrl }}">
+    <link rel="sitemap" type="application/xml" href="{{ \App\Support\SiteProfile::url('/sitemap.xml') }}">
+    <link rel="describedby" type="text/plain" href="{{ \App\Support\SiteProfile::url('/llms.txt') }}">
+    <link rel="service-desc" type="application/mcp-server-card+json" href="{{ \App\Support\SiteProfile::url('/mcp/server-card') }}" title="MCP Server Card">
+    @if($markdownAlternate)
+      <link rel="alternate" type="text/markdown" href="{{ $markdownAlternate }}" title="Version Markdown">
+    @endif
+    @if($structuredData)
+      <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) !!}</script>
+    @endif
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Éditions Qui Soli Deo">
     <meta property="og:title" content="{{ $pageTitle }}">
@@ -2917,6 +2940,86 @@
     @if(request()->routeIs('home'))
       <link rel="preload" as="image" href="{{ asset('assets/accueil.webp') }}" type="image/webp" fetchpriority="high">
     @endif
+    @if(!$isAdminSpace)
+      <script>
+        (function () {
+          var tools = [
+            {
+              name: 'open_formations',
+              description: "Ouvre le catalogue des formations et programmes des Éditions Qui Soli Deo.",
+              inputSchema: {
+                type: 'object',
+                properties: {},
+                additionalProperties: false
+              },
+              execute: async function () {
+                window.location.assign(new URL('/formations', window.location.origin).toString());
+                return { content: [{ type: 'text', text: 'Catalogue des formations ouvert.' }] };
+              }
+            },
+            {
+              name: 'open_contact_form',
+              description: "Ouvre le formulaire de contact des Éditions Qui Soli Deo.",
+              inputSchema: {
+                type: 'object',
+                properties: {},
+                additionalProperties: false
+              },
+              execute: async function () {
+                window.location.assign(new URL('/contact#formulaire', window.location.origin).toString());
+                return { content: [{ type: 'text', text: 'Formulaire de contact ouvert.' }] };
+              }
+            }
+          ];
+
+          function exposeTools() {
+            var context = null;
+
+            // API actuelle : document.modelContext.registerTool().
+            if (document.modelContext && typeof document.modelContext.registerTool === 'function') {
+              context = document.modelContext;
+            // Anciennes versions de Chrome : API exposée sur navigator.
+            } else if (navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
+              context = navigator.modelContext;
+            }
+
+            if (context) {
+              var controller = window.AbortController ? new AbortController() : null;
+              var options = controller ? { signal: controller.signal } : {};
+
+              tools.forEach(function (tool) {
+                try {
+                  var pending = context.registerTool(tool, options);
+
+                  if (pending && typeof pending.catch === 'function') {
+                    pending.catch(function () {});
+                  }
+                } catch (error) {
+                  // Un outil déjà enregistré ne doit pas bloquer les autres.
+                }
+              });
+
+              return;
+            }
+
+            // API historique : provideContext({ tools }) sur navigator.modelContext.
+            if (navigator.modelContext && typeof navigator.modelContext.provideContext === 'function') {
+              try {
+                navigator.modelContext.provideContext({ tools: tools });
+              } catch (error) {
+                // WebMCP indisponible : le site reste pleinement utilisable.
+              }
+            }
+          }
+
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', exposeTools, { once: true });
+          } else {
+            exposeTools();
+          }
+        })();
+      </script>
+    @endif
   </head>
   <body>
     @php
@@ -3036,7 +3139,7 @@
               <div class="footer-col-title">Découvrir</div>
               <div class="footer-links">
                 <a class="footer-link" href="{{ route('home') }}">Accueil</a>
-                <a class="footer-link" href="{{ route('about') }}">À propos</a>
+                <a class="footer-link" href="/about">À propos</a>
                 <a class="footer-link" href="{{ route('trainings.index') }}">Formations</a>
                 <a class="footer-link" href="{{ route('partners.index') }}">Partenaires</a>
                 <a class="footer-link" href="{{ route('contact') }}">Contact</a>
@@ -3075,7 +3178,9 @@
               <span aria-hidden="true">·</span>
               <a href="mailto:contact@quisolideo.com">contact@quisolideo.com</a>
               <span aria-hidden="true">·</span>
-              <a href="/mentions">Mentions légales</a>
+              <a href="tel:+2290197340020">+229 01 97 34 00 20</a>
+              <span aria-hidden="true">·</span>
+              <a href="/terms">Mentions légales</a>
               <span aria-hidden="true">·</span>
               <a href="/politique">Politique de confidentialité</a>
             </div>
