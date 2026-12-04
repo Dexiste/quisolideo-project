@@ -185,8 +185,9 @@ class AgentReadinessTest extends TestCase
     {
         $home = $this->get('/');
         $home->assertOk();
-        $home->assertSee('document.modelContext.registerTool', false);
-        $home->assertSee('navigator.modelContext.registerTool', false);
+        $home->assertSee('document.modelContext', false);
+        $home->assertSee('navigator.modelContext', false);
+        $home->assertSee('registerTool', false);
         $home->assertSee('provideContext', false);
         $home->assertSee('open_formations', false);
         $home->assertSee('toolname="subscribe_newsletter"', false);

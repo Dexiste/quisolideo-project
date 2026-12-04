@@ -32,6 +32,7 @@
           var tools = [
             {
               name: 'open_formations',
+              title: 'Ouvrir le catalogue des formations',
               description: "Ouvre le catalogue des formations et programmes des Éditions Qui Soli Deo.",
               inputSchema: {
                 type: 'object',
@@ -45,6 +46,7 @@
             },
             {
               name: 'open_contact_form',
+              title: 'Ouvrir le formulaire de contact',
               description: "Ouvre le formulaire de contact des Éditions Qui Soli Deo.",
               inputSchema: {
                 type: 'object',
@@ -58,48 +60,75 @@
             }
           ];
 
-          function exposeTools() {
-            var contexts = [];
+          var prepared = [];
 
-            // API actuelle : document.modelContext.registerTool().
-            if (document.modelContext && typeof document.modelContext.registerTool === 'function') {
-              contexts.push(document.modelContext);
+          function register(context) {
+            if (!context) {
+              return false;
             }
 
-            // Anciennes versions de Chrome : API exposée sur navigator.
-            if (navigator.modelContext && typeof navigator.modelContext.registerTool === 'function'
-                && contexts.indexOf(navigator.modelContext) === -1) {
-              contexts.push(navigator.modelContext);
-            }
+            var accepted = false;
 
-            if (contexts.length) {
-              contexts.forEach(function (context) {
-                var options = window.AbortController ? { signal: new AbortController().signal } : {};
+            if (typeof context.registerTool === 'function') {
+              tools.forEach(function (tool) {
+                try {
+                  var pending = context.registerTool(tool);
 
-                tools.forEach(function (tool) {
-                  try {
-                    var pending = context.registerTool(tool, options);
-
-                    if (pending && typeof pending.catch === 'function') {
-                      pending.catch(function () {});
-                    }
-                  } catch (error) {
-                    // Un outil déjà enregistré ne doit pas bloquer les autres.
+                  if (pending && typeof pending.catch === 'function') {
+                    pending.catch(function () {});
                   }
-                });
-              });
 
-              return;
+                  accepted = true;
+                } catch (error) {
+                  try {
+                    var retry = context.registerTool(tool, {});
+
+                    if (retry && typeof retry.catch === 'function') {
+                      retry.catch(function () {});
+                    }
+
+                    accepted = true;
+                  } catch (error2) {
+                    if (/already|duplicate|registered/i.test(String(error2))) {
+                      accepted = true;
+                    }
+                  }
+                }
+              });
             }
 
-            // API historique : provideContext({ tools }) sur navigator.modelContext.
-            if (navigator.modelContext && typeof navigator.modelContext.provideContext === 'function') {
+            if (!accepted && typeof context.provideContext === 'function') {
               try {
-                navigator.modelContext.provideContext({ tools: tools });
+                context.provideContext({ tools: tools });
+                accepted = true;
               } catch (error) {
                 // WebMCP indisponible : le site reste pleinement utilisable.
               }
             }
+
+            return accepted;
+          }
+
+          function exposeTools() {
+            var contexts = [];
+
+            if (document.modelContext) {
+              contexts.push(document.modelContext);
+            }
+
+            if (navigator.modelContext && contexts.indexOf(navigator.modelContext) === -1) {
+              contexts.push(navigator.modelContext);
+            }
+
+            contexts.forEach(function (context) {
+              if (prepared.indexOf(context) !== -1) {
+                return;
+              }
+
+              if (register(context)) {
+                prepared.push(context);
+              }
+            });
           }
 
           exposeTools();
@@ -107,6 +136,14 @@
           if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', exposeTools, { once: true });
           }
+
+          // Chrome peut exposer modelContext après le parsing initial : on
+          // réessaie sans jamais bloquer le rendu ni le chargement.
+          window.addEventListener('load', exposeTools, { once: true });
+          window.addEventListener('pageshow', exposeTools, { once: true });
+          [250, 1000, 3000].forEach(function (delay) {
+            window.setTimeout(exposeTools, delay);
+          });
         })();
       </script>
     @endif
@@ -137,9 +174,10 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('assets/favicon-16.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('assets/apple-touch-icon.png') }}">
     <meta name="theme-color" content="#0b4423">
-    <link rel="preload" href="{{ asset('assets/fonts/source-serif-4-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{{ asset('assets/fonts/inter-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link href="{{ asset('assets/vendor/bootstrap-5.3.0.min.css') }}" rel="stylesheet">
+    {{-- Les polices sont déclarées plus bas en font-display: swap. Les précharger
+         retarde l'événement load sans bénéfice visible : on laisse le navigateur
+         les charger en parallèle du rendu. --}}
+    <link href="{{ asset('assets/vendor/bootstrap-5.3.0.purged.min.css') }}" rel="stylesheet">
     <style>
       @font-face{
         font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;
@@ -3198,7 +3236,7 @@
       </div>
     </footer>
 
-    <script src="{{ asset('assets/vendor/bootstrap-5.3.0.bundle.min.js') }}"></script>
+    <script src="{{ asset('assets/vendor/bootstrap-5.3.0.bundle.min.js') }}" defer></script>
 
     <script>
       document.addEventListener('DOMContentLoaded', function(){
